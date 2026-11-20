@@ -19,7 +19,7 @@ export const createTRPCContext = async (opts: FetchCreateContextFnOptions) => {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
       cookies: {
-        get(name) {
+        get(name: string) {
           // Safely handle headers which may be structured differently
           // depending on the environment
           const cookies = opts.req.headers.get('cookie') || ''

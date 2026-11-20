@@ -11,7 +11,7 @@ export const orderRouter = createTRPCRouter({
         .object({
           limit: z.number().min(1).max(100).optional().default(10),
           cursor: z.string().optional(),
-          status: z.nativeEnum(OrderStatus).optional(),
+          status: z.enum(OrderStatus).optional(),
         })
         .optional()
     )
