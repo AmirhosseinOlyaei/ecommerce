@@ -42,5 +42,5 @@
     "tailwindcss": "^4.0.13",
     "typescript": "^5"
   },
-  "packageManager": "pnpm@12.18.0"
+  "packageManager": "pnpm@12.31.0"
 }
