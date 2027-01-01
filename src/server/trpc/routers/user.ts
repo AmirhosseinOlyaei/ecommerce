@@ -19,9 +19,7 @@ export const userRouter = createTRPCRouter({
       image: supabaseUser.user_metadata?.avatar_url || null,
       role:
         (supabaseUser.user_metadata?.role?.toUpperCase() as
-          | 'ADMIN'
-          | 'STAFF'
-          | 'CUSTOMER') || 'CUSTOMER',
+          'ADMIN' | 'STAFF' | 'CUSTOMER') || 'CUSTOMER',
     }
 
     return user

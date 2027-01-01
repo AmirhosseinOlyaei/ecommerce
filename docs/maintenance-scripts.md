@@ -6,8 +6,8 @@ This document provides information about the maintenance scripts available in th
 
 The following maintenance scripts are available to help with common tasks:
 
-| Script | Purpose |
-|--------|---------|
+| Script       | Purpose                                             |
+| ------------ | --------------------------------------------------- |
 | `cleanup.sh` | Clean up build artifacts and reinstall dependencies |
 
 ## Usage Instructions
@@ -17,17 +17,20 @@ The following maintenance scripts are available to help with common tasks:
 **Purpose:** Completely clean your project by removing all build artifacts, caches, and dependencies, then reinstall fresh dependencies.
 
 **When to use:**
+
 - After pulling major changes
 - When experiencing unexplained build issues
 - To get a fresh start with the codebase
 - After upgrading packages that require clean installation
 
 **How to run:**
+
 ```bash
 ./cleanup.sh
 ```
 
 **What it does:**
+
 1. Removes `node_modules` directory
 2. Deletes `pnpm-lock.yaml`
 3. Cleans Next.js build cache (`.next` directory)
@@ -42,6 +45,7 @@ The following maintenance scripts are available to help with common tasks:
 If you encounter issues with the scripts:
 
 1. **Permission errors:**
+
    ```bash
    chmod +x script-name.sh
    ```
@@ -54,4 +58,4 @@ If you encounter issues with the scripts:
    - If dependency issues persist after running the scripts, try:
    ```bash
    pnpm install --force
-   ``` 
+   ```

@@ -75,6 +75,7 @@ Authentication is handled by Supabase with support for:
 ## Database Schema
 
 The application uses a PostgreSQL database with the following main models:
+
 - Products
 - Orders
 - OrderItems

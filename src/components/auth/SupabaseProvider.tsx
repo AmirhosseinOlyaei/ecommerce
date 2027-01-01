@@ -33,7 +33,11 @@ export const useSupabase = () => useContext(SupabaseContext)
 export function SupabaseProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [session, setSession] = useState<Session | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  // Loading stays true on SSR; on the client it clears only when the Supabase
+  // client is actually available (createBrowserClient failures leave it false)
+  const [isLoading, setIsLoading] = useState(
+    () => typeof window === 'undefined' || getSupabaseClient() != null
+  )
   const [isAuthenticated, setIsAuthenticated] = useState(false)
   const router = useRouter()
   const pathname = usePathname()
@@ -75,7 +79,6 @@ export function SupabaseProvider({ children }: { children: React.ReactNode }) {
     const supabase = getSupabaseClient()
     if (!supabase) {
       console.error('[SupabaseProvider] Failed to get Supabase client')
-      setIsLoading(false)
       return () => {}
     }
 

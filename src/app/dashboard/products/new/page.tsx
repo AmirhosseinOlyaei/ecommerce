@@ -4,46 +4,26 @@ import { useSupabase } from '@/components/auth/SupabaseProvider'
 import { ProductForm } from '@/components/dashboard/ProductForm'
 import { Button, HomeIcon, ListIcon } from '@/components/ui/Button'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 export default function NewProductPage() {
   const { isLoading, isAuthenticated } = useSupabase()
   const router = useRouter()
-  const [isNavigating, setIsNavigating] = useState(false)
-
-  // Enhanced navigation function with navigation state
-  const handleNavigation = useCallback(
-    (path: string) => {
-      if (isNavigating) return // Prevent multiple clicks
-
-      setIsNavigating(true)
-      console.log(`Navigating to: ${path}`)
-
-      // Use router.push directly for Next.js page transitions
-      router.push(path)
-    },
-    [router, isNavigating]
-  )
 
   // Redirect to login if not authenticated and not loading
   useEffect(() => {
     if (!isLoading && !isAuthenticated) {
-      handleNavigation('/login')
+      router.push('/login')
     }
-  }, [isLoading, isAuthenticated, handleNavigation])
+  }, [isLoading, isAuthenticated, router])
 
-  // Show loading state
-  if (isLoading || isNavigating) {
+  // Show loading state while auth resolves or the redirect is in flight
+  if (isLoading || !isAuthenticated) {
     return (
       <div className='flex min-h-screen items-center justify-center'>
         <div className='h-12 w-12 animate-spin rounded-full border-t-2 border-b-2 border-gray-900 dark:border-gray-100'></div>
       </div>
     )
-  }
-
-  // If not authenticated, don't render anything (redirecting will happen via useEffect)
-  if (!isAuthenticated) {
-    return null
   }
 
   return (

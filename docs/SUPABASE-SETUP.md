@@ -17,11 +17,13 @@ This guide will help you set up a new Supabase project for your ecommerce applic
 ### Option A: Using Supabase CLI (recommended)
 
 1. Install Supabase CLI globally:
+
    ```bash
    pnpm add supabase --global
    ```
 
 2. Link your project:
+
    ```bash
    supabase link --project-ref your-project-ref
    ```
@@ -73,22 +75,22 @@ The auth schema needs to be set up properly for user authentication:
    );
 
    -- Create trigger function to create profile and role entry on user signup
-   CREATE OR REPLACE FUNCTION public.handle_new_user() 
+   CREATE OR REPLACE FUNCTION public.handle_new_user()
    RETURNS TRIGGER AS $$
    BEGIN
      -- Create profile record
      INSERT INTO public.profiles (id, full_name, avatar_url, updated_at)
      VALUES (
-       NEW.id, 
-       NEW.raw_user_meta_data->>'full_name', 
+       NEW.id,
+       NEW.raw_user_meta_data->>'full_name',
        NEW.raw_user_meta_data->>'avatar_url',
        NOW()
      );
-     
+
      -- Create role record with default 'customer' role
      INSERT INTO auth.users_with_role (user_id, role)
      VALUES (NEW.id, 'customer');
-     
+
      RETURN NEW;
    END;
    $$ LANGUAGE plpgsql SECURITY DEFINER;
@@ -152,9 +154,9 @@ CREATE POLICY "Admins can update all profiles"
 3. Enable Email Auth and select "Email + Password" sign-in method
 4. Configure security features (Auth → Settings):
    - Enable "Confirm email" for added security
-   - Enable "Secure email change" 
+   - Enable "Secure email change"
    - Enable "Secure password change"
-   - Find and enable "Leaked Password Protection" 
+   - Find and enable "Leaked Password Protection"
    - Set minimum password length to 8
    - Set password requirements (lowercase, uppercase, numbers)
 5. Save changes
@@ -172,7 +174,7 @@ CREATE POLICY "Admins can update all profiles"
    NEXT_PUBLIC_SUPABASE_URL=https://your-project-id.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
    SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
-   
+
    # Database connection for Prisma
    DATABASE_URL=postgresql://postgres:your-password@db.your-project-id.supabase.co:5432/postgres
    DIRECT_URL=postgresql://postgres:your-password@db.your-project-id.supabase.co:5432/postgres
@@ -232,4 +234,4 @@ If you encounter any issues:
 - Never commit `.env.local` with your actual keys to version control
 - The `service_role` key has admin privileges and should only be used securely on the server-side
 - Always use Row Level Security to protect your data
-- Set up secure password policies to protect user accounts 
+- Set up secure password policies to protect user accounts

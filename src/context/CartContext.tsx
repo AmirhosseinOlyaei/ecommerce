@@ -8,6 +8,45 @@ import {
   useState,
 } from 'react'
 
+function loadCartFromStorage(): CartItem[] {
+  if (typeof window === 'undefined') return []
+
+  try {
+    const savedCart = localStorage.getItem('cart')
+    if (!savedCart) return []
+
+    const parsedCart = JSON.parse(savedCart)
+    // Validate cart data before using it
+    if (
+      Array.isArray(parsedCart) &&
+      parsedCart.every(
+        item =>
+          typeof item === 'object' &&
+          typeof item.productId === 'string' &&
+          typeof item.name === 'string' &&
+          !isNaN(Number(item.price)) &&
+          !isNaN(Number(item.quantity))
+      )
+    ) {
+      // Ensure prices are always numbers
+      return parsedCart.map(item => ({
+        ...item,
+        price: Number(item.price),
+        quantity: Number(item.quantity),
+      }))
+    }
+
+    // Invalid cart data - clear it
+    console.warn('Invalid cart data found in localStorage, clearing cart')
+    localStorage.removeItem('cart')
+    return []
+  } catch (error) {
+    console.error('Failed to load cart from localStorage:', error)
+    localStorage.removeItem('cart') // Clear potentially corrupted data
+    return []
+  }
+}
+
 // Simple cart item structure without database dependencies
 export type CartItem = {
   productId: string
@@ -38,55 +77,10 @@ export const useCart = () => {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>([])
-  const [isInitialized, setIsInitialized] = useState(false)
-
-  // Load cart from localStorage on client-side only
-  useEffect(() => {
-    try {
-      // Only run this once
-      if (isInitialized) return
-
-      const savedCart = localStorage.getItem('cart')
-      if (savedCart) {
-        const parsedCart = JSON.parse(savedCart)
-        // Validate cart data before setting
-        if (
-          Array.isArray(parsedCart) &&
-          parsedCart.every(
-            item =>
-              typeof item === 'object' &&
-              typeof item.productId === 'string' &&
-              typeof item.name === 'string' &&
-              !isNaN(Number(item.price)) &&
-              !isNaN(Number(item.quantity))
-          )
-        ) {
-          // Ensure prices are always numbers
-          const normalizedCart = parsedCart.map(item => ({
-            ...item,
-            price: Number(item.price),
-            quantity: Number(item.quantity),
-          }))
-          setItems(normalizedCart)
-        } else {
-          // Invalid cart data - clear it
-          console.warn('Invalid cart data found in localStorage, clearing cart')
-          localStorage.removeItem('cart')
-        }
-      }
-      setIsInitialized(true)
-    } catch (error) {
-      console.error('Failed to load cart from localStorage:', error)
-      localStorage.removeItem('cart') // Clear potentially corrupted data
-    }
-  }, [isInitialized])
+  const [items, setItems] = useState<CartItem[]>(loadCartFromStorage)
 
   // Save cart to localStorage whenever it changes
   useEffect(() => {
-    // Only save after initialization to prevent overwriting cart on first load
-    if (!isInitialized) return
-
     if (items.length > 0) {
       try {
         // Ensure all prices are valid numbers before saving
@@ -102,7 +96,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
     } else {
       localStorage.removeItem('cart')
     }
-  }, [items, isInitialized])
+  }, [items])
 
   const addToCart = (newItem: CartItem) => {
     // Ensure price is a valid number

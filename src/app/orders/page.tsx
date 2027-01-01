@@ -4,7 +4,7 @@ import { useSupabase } from '@/components/auth/SupabaseProvider'
 import { api } from '@/lib/trpc/client'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 // Define types for the order data
 type OrderItem = {
@@ -176,7 +176,6 @@ const OrderCard = ({ order }: { order: Order | ApiOrder }) => {
 }
 
 export default function OrdersPage() {
-  const [isLoading, setIsLoading] = useState(true)
   const { isLoading: isAuthLoading, isAuthenticated } = useSupabase()
   const router = useRouter()
 
@@ -205,12 +204,8 @@ export default function OrdersPage() {
     order => !order.id.startsWith('order-')
   )
 
-  // Update loading state
-  useEffect(() => {
-    if (!isAuthLoading && (!isLoadingOrders || error)) {
-      setIsLoading(false)
-    }
-  }, [isAuthLoading, isLoadingOrders, error])
+  // Loading resolves once auth is known and the orders query settled
+  const isLoading = isAuthLoading || (isLoadingOrders && !error)
 
   // Show login message if not authenticated
   if (!isAuthLoading && !isAuthenticated) {

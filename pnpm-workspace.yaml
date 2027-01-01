@@ -4,4 +4,4 @@ allowBuilds:
   prisma: true
 
 overrides:
-  effect: "^3.22.5"
+  effect: '^3.22.5'
