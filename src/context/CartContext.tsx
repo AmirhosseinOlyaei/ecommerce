@@ -18,6 +18,14 @@ export type CartItem = {
 
 const EMPTY_CART: CartItem[] = []
 
+function clearStoredCart() {
+  try {
+    localStorage.removeItem('cart')
+  } catch {
+    // Ignore: storage may be unavailable
+  }
+}
+
 function parseCart(json: string | null): CartItem[] {
   if (!json) return []
 
@@ -45,11 +53,11 @@ function parseCart(json: string | null): CartItem[] {
 
     // Invalid cart data - clear it
     console.warn('Invalid cart data found in localStorage, clearing cart')
-    localStorage.removeItem('cart')
+    clearStoredCart()
     return []
   } catch (error) {
     console.error('Failed to load cart from localStorage:', error)
-    localStorage.removeItem('cart') // Clear potentially corrupted data
+    clearStoredCart() // Clear potentially corrupted data
     return []
   }
 }
@@ -58,10 +66,24 @@ function parseCart(json: string | null): CartItem[] {
 // an empty cart; the persisted cart is picked up after hydration.
 let cachedJson: string | null | undefined
 let cachedItems: CartItem[] = EMPTY_CART
+// In-memory fallback keeps the cart working when localStorage is unavailable
+let memoryJson: string | null = null
+let storageBroken = false
 const listeners = new Set<() => void>()
 
+function readCartJson(): string | null {
+  if (storageBroken) return memoryJson
+  try {
+    return localStorage.getItem('cart')
+  } catch (error) {
+    console.error('Failed to read cart from localStorage:', error)
+    storageBroken = true
+    return memoryJson
+  }
+}
+
 function getCartSnapshot(): CartItem[] {
-  const json = localStorage.getItem('cart')
+  const json = readCartJson()
   if (json !== cachedJson) {
     cachedJson = json
     cachedItems = parseCart(json)
@@ -83,20 +105,27 @@ function subscribeToCart(callback: () => void) {
 }
 
 function writeCart(items: CartItem[]) {
-  try {
-    if (items.length > 0) {
-      // Ensure all prices are valid numbers before saving
-      const sanitizedItems = items.map(item => ({
-        ...item,
-        price: Number(item.price),
-        quantity: Number(item.quantity),
-      }))
-      localStorage.setItem('cart', JSON.stringify(sanitizedItems))
-    } else {
-      localStorage.removeItem('cart')
+  // Ensure all prices are valid numbers before saving
+  const sanitizedItems = items.map(item => ({
+    ...item,
+    price: Number(item.price),
+    quantity: Number(item.quantity),
+  }))
+  const json = sanitizedItems.length > 0 ? JSON.stringify(sanitizedItems) : null
+  if (storageBroken) {
+    memoryJson = json
+  } else {
+    try {
+      if (json !== null) {
+        localStorage.setItem('cart', json)
+      } else {
+        localStorage.removeItem('cart')
+      }
+    } catch (error) {
+      console.error('Failed to save cart to localStorage:', error)
+      storageBroken = true
+      memoryJson = json
     }
-  } catch (error) {
-    console.error('Failed to save cart to localStorage:', error)
   }
   cachedJson = undefined
   listeners.forEach(listener => listener())
