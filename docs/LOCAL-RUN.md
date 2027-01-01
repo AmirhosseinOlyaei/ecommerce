@@ -1,7 +1,7 @@
 # Local run action plan
 
 - Purpose: run this app end-to-end on the local Supabase stack, replacing the hosted project entirely.
-- Starting state: OrbStack installed but daemon off, Supabase CLI absent, no `.env.local`, checkout on `devin/fix-make-check-lint`.
+- Prerequisites: OrbStack, Homebrew, pnpm.
 - Verification gate for any code change remains `make check` (see AGENTS.md).
 
 ## 1. Start the container runtime
