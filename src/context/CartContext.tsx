@@ -4,18 +4,25 @@ import {
   createContext,
   ReactNode,
   useContext,
-  useEffect,
-  useState,
+  useSyncExternalStore,
 } from 'react'
 
-function loadCartFromStorage(): CartItem[] {
-  if (typeof window === 'undefined') return []
+// Simple cart item structure without database dependencies
+export type CartItem = {
+  productId: string
+  name: string
+  price: number
+  quantity: number
+  image?: string | null
+}
+
+const EMPTY_CART: CartItem[] = []
+
+function parseCart(json: string | null): CartItem[] {
+  if (!json) return []
 
   try {
-    const savedCart = localStorage.getItem('cart')
-    if (!savedCart) return []
-
-    const parsedCart = JSON.parse(savedCart)
+    const parsedCart = JSON.parse(json)
     // Validate cart data before using it
     if (
       Array.isArray(parsedCart) &&
@@ -47,13 +54,52 @@ function loadCartFromStorage(): CartItem[] {
   }
 }
 
-// Simple cart item structure without database dependencies
-export type CartItem = {
-  productId: string
-  name: string
-  price: number
-  quantity: number
-  image?: string | null
+// localStorage-backed external store so SSR and first client render agree on
+// an empty cart; the persisted cart is picked up after hydration.
+let cachedJson: string | null | undefined
+let cachedItems: CartItem[] = EMPTY_CART
+const listeners = new Set<() => void>()
+
+function getCartSnapshot(): CartItem[] {
+  const json = localStorage.getItem('cart')
+  if (json !== cachedJson) {
+    cachedJson = json
+    cachedItems = parseCart(json)
+  }
+  return cachedItems
+}
+
+function getServerCartSnapshot(): CartItem[] {
+  return EMPTY_CART
+}
+
+function subscribeToCart(callback: () => void) {
+  listeners.add(callback)
+  window.addEventListener('storage', callback)
+  return () => {
+    listeners.delete(callback)
+    window.removeEventListener('storage', callback)
+  }
+}
+
+function writeCart(items: CartItem[]) {
+  try {
+    if (items.length > 0) {
+      // Ensure all prices are valid numbers before saving
+      const sanitizedItems = items.map(item => ({
+        ...item,
+        price: Number(item.price),
+        quantity: Number(item.quantity),
+      }))
+      localStorage.setItem('cart', JSON.stringify(sanitizedItems))
+    } else {
+      localStorage.removeItem('cart')
+    }
+  } catch (error) {
+    console.error('Failed to save cart to localStorage:', error)
+  }
+  cachedJson = undefined
+  listeners.forEach(listener => listener())
 }
 
 type CartContextType = {
@@ -77,26 +123,11 @@ export const useCart = () => {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<CartItem[]>(loadCartFromStorage)
-
-  // Save cart to localStorage whenever it changes
-  useEffect(() => {
-    if (items.length > 0) {
-      try {
-        // Ensure all prices are valid numbers before saving
-        const sanitizedItems = items.map(item => ({
-          ...item,
-          price: Number(item.price),
-          quantity: Number(item.quantity),
-        }))
-        localStorage.setItem('cart', JSON.stringify(sanitizedItems))
-      } catch (error) {
-        console.error('Failed to save cart to localStorage:', error)
-      }
-    } else {
-      localStorage.removeItem('cart')
-    }
-  }, [items])
+  const items = useSyncExternalStore(
+    subscribeToCart,
+    getCartSnapshot,
+    getServerCartSnapshot
+  )
 
   const addToCart = (newItem: CartItem) => {
     // Ensure price is a valid number
@@ -118,26 +149,28 @@ export function CartProvider({ children }: { children: ReactNode }) {
       quantity: Number(newItem.quantity),
     }
 
-    setItems(current => {
-      // Check if item already exists in cart
-      const existingItemIndex = current.findIndex(
-        item => item.productId === normalizedItem.productId
-      )
+    const current = getCartSnapshot()
+    const existingItemIndex = current.findIndex(
+      item => item.productId === normalizedItem.productId
+    )
 
-      if (existingItemIndex >= 0) {
-        // Update quantity if item exists
-        const updatedItems = [...current]
-        updatedItems[existingItemIndex].quantity += normalizedItem.quantity
-        return updatedItems
-      } else {
-        // Add new item
-        return [...current, normalizedItem]
+    if (existingItemIndex >= 0) {
+      // Update quantity if item exists
+      const updatedItems = [...current]
+      updatedItems[existingItemIndex] = {
+        ...updatedItems[existingItemIndex],
+        quantity:
+          updatedItems[existingItemIndex].quantity + normalizedItem.quantity,
       }
-    })
+      writeCart(updatedItems)
+    } else {
+      // Add new item
+      writeCart([...current, normalizedItem])
+    }
   }
 
   const removeFromCart = (productId: string) => {
-    setItems(current => current.filter(item => item.productId !== productId))
+    writeCart(getCartSnapshot().filter(item => item.productId !== productId))
   }
 
   const updateQuantity = (productId: string, quantity: number) => {
@@ -147,16 +180,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    setItems(current =>
-      current.map(item =>
+    writeCart(
+      getCartSnapshot().map(item =>
         item.productId === productId ? { ...item, quantity } : item
       )
     )
   }
 
   const clearCart = () => {
-    setItems([])
-    localStorage.removeItem('cart')
+    writeCart([])
   }
 
   // Calculate derived values with validation to prevent NaN
