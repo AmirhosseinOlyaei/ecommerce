@@ -2,7 +2,7 @@
 
 import { api } from '@/lib/trpc/client'
 import { useRouter } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 interface ProductFormProps {
   productId?: string
@@ -57,7 +57,9 @@ export function ProductForm({ productId }: ProductFormProps) {
   )
 
   // Populate form with existing data when available
-  useEffect(() => {
+  const [syncedProduct, setSyncedProduct] = useState(productData)
+  if (productData !== syncedProduct) {
+    setSyncedProduct(productData)
     if (productData && productId) {
       try {
         setFormData({
@@ -73,7 +75,7 @@ export function ProductForm({ productId }: ProductFormProps) {
         setFormError('Error processing product data')
       }
     }
-  }, [productData, productId])
+  }
 
   // Add mutation hooks at the beginning of the ProductForm component
   const createProductMutation = api.product.create.useMutation({

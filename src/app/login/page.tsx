@@ -10,7 +10,7 @@ export default function LoginPage() {
 
   return (
     <>
-      <div className='flex items-center justify-between p-6 mx-auto max-w-7xl'>
+      <div className='mx-auto flex max-w-7xl items-center justify-between p-6'>
         <h1 className='text-3xl font-bold text-gray-900 dark:text-gray-100'>
           Login
         </h1>
@@ -31,8 +31,8 @@ export default function LoginPage() {
           </Button>
         </div>
       </div>
-      
-      <div className='max-w-md p-6 mx-auto my-12 bg-white rounded-lg shadow-lg'>
+
+      <div className='mx-auto my-12 max-w-md rounded-lg bg-white p-6 shadow-lg'>
         <div className='mb-6 text-center'>
           <h1 className='text-2xl font-bold'>Log in to your account</h1>
           <p className='mt-2 text-sm text-gray-500'>

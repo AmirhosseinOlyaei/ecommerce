@@ -16,7 +16,7 @@ export function ProductCard({ product }: ProductCardProps) {
   // Generate consistent seed based on product ID
   const productSeed = product.id
     ? parseInt(product.id.replace(/[^0-9]/g, '').slice(0, 3) || '1')
-    : Math.floor(Math.random() * 1000)
+    : 1
 
   const defaultImageUrl = `https://picsum.photos/seed/${productSeed}/800/1000`
   const imageUrl = product.images?.[0]?.url || defaultImageUrl

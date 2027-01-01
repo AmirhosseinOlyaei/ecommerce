@@ -37,7 +37,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
   // Generate consistent seed based on product ID
   const productSeed = product.id
     ? parseInt(product.id.replace(/[^0-9]/g, '').slice(0, 3) || '1')
-    : Math.floor(Math.random() * 1000)
+    : 1
 
   const imageUrl =
     product.images?.[0]?.url ||
@@ -321,7 +321,7 @@ export function ProductDetail({ product }: ProductDetailProps) {
                     Related Product {i}
                   </h3>
                   <p className='mt-1 text-sm text-gray-500 dark:text-gray-400'>
-                    ${(Math.random() * 100 + 10).toFixed(2)}
+                    ${(((i * 37) % 90) + 10).toFixed(2)}
                   </p>
                 </div>
               </Link>
